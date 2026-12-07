@@ -3,6 +3,19 @@
 By DrinkingSubset. Newest version first. Copy a version's block straight into
 the GitHub release notes.
 
+## v1.2.4
+**Auto Safe Mode: the Vita gets itself out of a plugin boot loop.**
+
+- **Auto Safe Mode (new, on by default).** The boot plugin counts boots that never reach the home screen. After **3 in a row** (a crash, a freeze you had to hold Power for, or a reboot loop), it turns off every plugin except HENkaku, the storage plugins (storagemgr, gamesd, yamt, usbmc) and the two boot plugins, and asks taiHEN to reload the config, so **that same boot** starts the home screen without them.
+  - Your config is backed up first as `config.txt.before_safemode`. **Plugin Fix Mode → Undo Safe Mode** puts it back exactly.
+  - The main menu says what happened: "Auto Safe Mode: N plugins off. Undo: Plugin Fix Mode".
+  - A boot counts as working once LiveArea has been up for 30 seconds (checked by `boot_trigger.suprx`). The count only runs while `boot_trigger.suprx` is installed and switched on, so a missing plugin can never set it off by mistake. It is skipped when plugins load late (h-encore without Ensō).
+  - **Settings → Auto Safe Mode** turns it on or off. Boot Diagnostics (Boot Recovery) shows whether it is on and how many earlier boots failed.
+- **Safe Mode keeps more of what you need.** Safe Mode (Plugin Fix Mode and the hold-L boot flag) now also leaves **yamt** and **usbmc** on (they give the Vita its `ux0:`, like storagemgr / gamesd) and the app's own boot plugins, so hold R still works afterwards.
+- **Hold L at power-on, explained.** Holding L right at power-on is taiHEN's own "skip all plugins for this boot". The README now explains how to use that with the Recovery Menu.
+- **Fix: System Info battery temperature** was 10 times too high (31.5 °C showed as "315C"). It now shows "31.5C".
+- **The boot plugins changed:** run **Advanced → Boot Recovery → Install / Update Boot Recovery** after installing (the app reminds you).
+
 ## v1.2.3
 **Crash Reports, and a File Manager that opens files.**
 

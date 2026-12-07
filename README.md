@@ -82,7 +82,7 @@ The creator and developer of PS Vita Recovery Menu (**DrinkingSubset**) is **not
 
 ---
 
-## PS Vita Recovery Menu v1.2.3
+## PS Vita Recovery Menu v1.2.4
 
 A custom recovery environment for the PS Vita (and PSTV) running HENkaku / h-encore / Ensō.
 Hold R at power-on to boot directly into the recovery menu (Ensō required for boot entry).
@@ -182,7 +182,11 @@ Jailbreak required: HENkaku / h-encore / h-encore2 on firmware 3.60–3.74. Boot
    - Adds both entries to your active tai config (a backup is created first).
    - Already installed? The same option updates the plugin files to the version in the app. Do this after every app update, then reboot.
    - Since v1.2.0 the app checks this when it starts and whenever you return to the main menu: if the installed plugins are older than the app's (or incomplete), it shows a pop-up that takes you straight to Boot Recovery.
-5. Reboot holding R to enter the recovery menu. Hold L instead to also apply Safe Mode (non-essential plugins disabled) before the menu opens.
+5. Reboot holding R to enter the recovery menu.
+
+### When a plugin stops the Vita from booting
+- **Auto Safe Mode (v1.2.4, on by default).** If 3 boots in a row never reach the home screen (crash, freeze, reboot loop), the boot plugin turns off every plugin except HENkaku, the storage plugins (storagemgr, gamesd, yamt, usbmc) and its own two, and the Vita starts normally on that boot. Your config is kept as `config.txt.before_safemode`; **Plugin Fix Mode → Undo Safe Mode** puts it back. Turn it off in **Settings → Auto Safe Mode**.
+- **Hold L right at power-on** (taiHEN's own feature): taiHEN skips *all* plugins for that one boot, including this app's boot plugins, so hold R does nothing then. Open the Recovery Menu from its bubble and turn the bad plugin off in Plugins or Plugin Fix Mode. Nothing is changed for the next boot.
 
 ---
 
@@ -223,8 +227,12 @@ boot_trigger.suprx   (user plugin, loaded under *main)
 ```mermaid
 flowchart TD
     A[Power On] --> B[taiHEN loads *KERNEL plugins]
-    B --> C[boot_recovery.skprx starts a thread]
-    C --> LR{Layout restore requested?}
+    B --> AS{Auto Safe Mode: 3 failed boots in a row?}
+    AS -->|Yes| AT[Back up config, turn off non-essential plugins]
+    AS -->|No| C
+    AT --> C[boot_recovery.skprx starts a thread]
+    C --> RL[Thread: taiHEN reloads the config if Auto Safe Mode changed it]
+    RL --> LR{Layout restore requested?}
     LR -->|Yes, early boot| LS[app.db to app.db.prelayout, app.db.new to app.db, write result file]
     LR -->|No| D
     LS --> D
@@ -238,6 +246,7 @@ flowchart TD
     H --> J[SceShell starts, taiHEN loads *main plugins]
     I --> J
     J --> K[boot_trigger.suprx loads inside SceShell]
+    K --> OK[Separate thread: LiveArea up for 30 s clears the failed-boot count]
     K --> L{Flag file exists OR R/L held now?}
     L -->|No| M[Exit, normal boot]
     L -->|Yes| N{2 launches already failed?}
@@ -275,7 +284,7 @@ All testing so far used SD2Vita. Sony memory cards are not tested yet; reports w
 - Confirmation screens need a fresh button press (a held X cannot skip them).
 - Rebuild Database keeps the previous database as `ur0:shell/db/app.db.bak` and never runs while the home screen is using it. It backs up your home screen layout first.
 - Home Screen Layout never edits the live database: the restore is built and checked on a copy, swapped in by the boot plugin before the home screen starts, and the replaced database is kept as `app.db.prelayout`. If the swap fails, the original is put back.
-- L-trigger at boot applies safe mode (disables non-essential plugins) before the menu opens.
+- Auto Safe Mode: after 3 boots in a row that never reach the home screen, plugins are turned off automatically (backup kept, Undo in Plugin Fix Mode, can be turned off in Settings).
 - Boot loop breaker in the boot plugin (see above).
 
 ---
