@@ -612,6 +612,27 @@ static void check_bootrec(void) {
     }
     if (path_exists("ur0:tai/recovery_launch_pending"))
         emit(SEV_INFO, "A hold-R launch did not reach the app last boot");
+
+    /* v1.2.4: Auto Safe Mode */
+    if (path_exists("ur0:tai/autosafe_off"))
+        emit(SEV_INFO, "Auto Safe Mode is off (Settings)");
+    else if (listed)
+        emit(SEV_OK, "Auto Safe Mode on: kicks in after 3 failed boots");
+    {
+        SceUID fd = sceIoOpen("ur0:tai/boot_fail_count", SCE_O_RDONLY, 0);
+        if (fd >= 0) {
+            char c = '0';
+            sceIoRead(fd, &c, 1);
+            sceIoClose(fd);
+            /* The count is cleared 30 s after the home screen appears, so
+             * right after boot it can still show this boot. */
+            if (c > '1' && c <= '9') {
+                int prev = c - '0' - 1;
+                emitf(SEV_INFO, "%d earlier boot%s did not reach the home screen",
+                      prev, prev == 1 ? "" : "s");
+            }
+        }
+    }
 }
 
 /* ══ Scan ═══════════════════════════════════════════════════════════════ */

@@ -3,7 +3,7 @@ project(BootRecovery)
 
 include("${VITASDK}/share/vita.cmake" REQUIRED)
 
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wl,-q -Wall -O2 -nostdlib -fno-builtin")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wl,-q -Wall -O2 -nostdlib -fno-builtin -fno-tree-loop-distribute-patterns")
 
 add_executable(boot_recovery
     boot_recovery.c

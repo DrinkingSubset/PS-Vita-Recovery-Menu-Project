@@ -107,6 +107,29 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    /* v1.2.4: Auto Safe Mode ran at boot (3 boots in a row never reached
+     * the home screen). Most important notice, so it wins over the others. */
+    {
+        SceUID fd = sceIoOpen("ur0:tai/autosafe_result.txt", SCE_O_RDONLY, 0);
+        if (fd >= 0) {
+            char rb[160] = {0};
+            sceIoRead(fd, rb, sizeof(rb) - 1);
+            sceIoClose(fd);
+            sceIoRemove("ur0:tai/autosafe_result.txt");
+            unsigned int v = 0;
+            if (sscanf(rb, "disabled=%x", &v) == 1)
+                snprintf(g_boot_notice, sizeof(g_boot_notice),
+                         "Auto Safe Mode: %u plugin%s off. Undo: Plugin Fix Mode",
+                         v, v == 1 ? "" : "s");
+            else if (strncmp(rb, "nothing=", 8) == 0)
+                snprintf(g_boot_notice, sizeof(g_boot_notice),
+                         "Auto Safe Mode: 3 failed boots, nothing to turn off");
+            else if (sscanf(rb, "error=%x", &v) == 1)
+                snprintf(g_boot_notice, sizeof(g_boot_notice),
+                         "Auto Safe Mode could not save the config: 0x%08X", v);
+        }
+    }
+
     if (booted_via_safemode) {
         /* Auto-apply Safe Mode: load config and disable non-essential plugins */
         plugins_load();

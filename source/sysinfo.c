@@ -188,9 +188,14 @@ void sysinfo_draw(void *font, int scroll_y) {
         int pct  = scePowerGetBatteryLifePercent();
         int chg  = scePowerIsBatteryCharging();
         int mv   = scePowerGetBatteryVolt();
-        int temp = scePowerGetBatteryTemp() / 10;
+        /* v1.2.4: the value is degrees C x 100 (was divided by 10, so
+         * 31.5 C showed as 315C) */
+        int t100 = scePowerGetBatteryTemp();
+        int neg  = t100 < 0;
+        int ta   = neg ? -t100 : t100;
         ROWF("Battery:", pct > 20 ? COLOR_GREEN : COLOR_RED,
-             "%d%%%s  %dmV  %dC", pct, chg ? " [CHG]" : "", mv, temp);
+             "%d%%%s  %dmV  %s%d.%dC", pct, chg ? " [CHG]" : "", mv,
+             neg ? "-" : "", ta / 100, (ta % 100) / 10);
     }
     {
         char lt[16]; fmt_lifetime(lt, sizeof(lt));

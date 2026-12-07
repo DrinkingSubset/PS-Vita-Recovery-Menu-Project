@@ -109,8 +109,9 @@ static void pf_safe_mode(void) {
         return;
     }
     int changed = 0;
+    /* v1.2.4: storage plugins and the boot plugins stay on too */
     for (int i = 0; i < n; i++)
-        if (!plugins_is_essential(i) && plugins_is_enabled(i)) changed++;
+        if (!plugins_keep_in_safe_mode(i) && plugins_is_enabled(i)) changed++;
     if (changed == 0) {
         pf_message("Safe Mode is already active.",
                    "No plugins needed to be turned off.", COLOR_YELLOW);
@@ -123,7 +124,7 @@ static void pf_safe_mode(void) {
         return;
     }
     for (int i = 0; i < n; i++)
-        if (!plugins_is_essential(i) && plugins_is_enabled(i))
+        if (!plugins_keep_in_safe_mode(i) && plugins_is_enabled(i))
             plugins_toggle(i);
     int r = plugins_save();
     if (r < 0) {

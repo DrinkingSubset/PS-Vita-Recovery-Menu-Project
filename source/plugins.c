@@ -312,6 +312,16 @@ int plugins_load(void) {
 int         plugins_get_count(void)          { return g_plugin_count; }
 int         plugins_is_enabled(int idx)      { return (idx >= 0 && idx < g_plugin_count) ? g_plugins[idx].enabled : 0; }
 int         plugins_is_essential(int idx)    { return (idx >= 0 && idx < g_plugin_count) ? g_plugins[idx].essential : 0; }
+
+int plugins_keep_in_safe_mode(int idx) {
+    if (idx < 0 || idx >= g_plugin_count) return 0;
+    if (g_plugins[idx].essential) return 1;
+    const char *n = basename_of(g_plugins[idx].path);
+    return strncasecmp(n, "yamt", 4) == 0 ||              /* yamt*.skprx: ux0 */
+           strcasecmp(n, "usbmc.skprx") == 0 ||
+           strcasecmp(n, "boot_recovery.skprx") == 0 ||
+           strcasecmp(n, "boot_trigger.suprx") == 0;
+}
 void        plugins_toggle(int idx)          { if (idx >= 0 && idx < g_plugin_count && !g_plugins[idx].essential) g_plugins[idx].enabled ^= 1; }
 const char *plugins_get_config_path(void)    { const char *p = get_active_config(); return p ? p : "(no config found)"; }
 int         plugins_last_error(void)         { return g_last_err; }
@@ -678,13 +688,13 @@ int plugins_apply_safe_mode(void) {
     /* v1.1.8: keep the config from before Safe Mode (only when something
      * will change, so a second Safe Mode never overwrites the real one) */
     for (int i = 0; i < n; i++)
-        if (!plugins_is_essential(i) && plugins_is_enabled(i)) {
+        if (!plugins_keep_in_safe_mode(i) && plugins_is_enabled(i)) {
             plugins_snapshot("before_safemode");
             break;
         }
     int changed = 0;
     for (int i = 0; i < n; i++) {
-        if (!plugins_is_essential(i) && plugins_is_enabled(i)) {
+        if (!plugins_keep_in_safe_mode(i) && plugins_is_enabled(i)) {
             plugins_toggle(i);
             changed++;
         }

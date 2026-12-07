@@ -12,6 +12,10 @@ int         plugins_is_enabled(int idx);
 void        plugins_toggle(int idx);
 int         plugins_save(void);
 int plugins_is_essential(int idx);
+/* v1.2.4: 1 = Safe Mode leaves this plugin on: the essentials above, plus
+ * storage plugins (yamt, usbmc) and this app's boot plugins. Same list as
+ * Auto Safe Mode in boot_recovery.skprx. */
+int plugins_keep_in_safe_mode(int idx);
 int plugins_remove_duplicates(void);
 int plugins_clean_config(void);
 int plugins_apply_safe_mode(void);  /* disable all non-essential plugins, no confirm */
