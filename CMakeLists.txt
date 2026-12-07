@@ -74,6 +74,7 @@ add_executable(${PROJECT_NAME}
     source/sd2vita.c
     source/sysinfo.c
     source/cheat_manager.c
+    source/about.c
     source/settings.c
     source/display.c
     source/debugScreen.c
@@ -92,6 +93,9 @@ add_executable(${PROJECT_NAME}
     source/autosafe.c
     source/psp_font.c
     source/rain.c
+    source/nav.c
+    source/danger.c
+    source/zipx.c
 )
 
 add_custom_target(boot_plugins ALL
@@ -161,6 +165,7 @@ target_link_libraries(${PROJECT_NAME}
     mbedtls
     mbedx509
     mbedcrypto
+    z
     ${PTHREAD_LINK}
     m
     c
@@ -182,4 +187,10 @@ vita_create_vpk(${PROJECT_NAME}.vpk ${VITA_TITLEID} ${PROJECT_NAME}.self
     FILE sce_sys/livearea/contents/template.xml        sce_sys/livearea/contents/template.xml
     FILE "${CMAKE_BINARY_DIR}/boot_recovery.skprx"     boot_recovery.skprx
     FILE "${CMAKE_BINARY_DIR}/boot_trigger.suprx"      boot_trigger.suprx
+    # v1.2.6: TempAR 1.6.4 (raing3, BSD-style licence) built in, so PSP
+    # cheats work without downloading a plugin. Copied to
+    # ux0:pspemu/seplugins/TempAR/ from Cheat Manager > Plugin Setup.
+    FILE third_party/tempar/tempar.prx                 tempar/tempar.prx
+    FILE third_party/tempar/tempar_lite.prx            tempar/tempar_lite.prx
+    FILE third_party/tempar/LICENSE.txt                tempar/LICENSE.txt
 )

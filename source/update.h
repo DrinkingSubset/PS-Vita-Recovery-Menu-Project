@@ -12,3 +12,7 @@
  */
 
 void update_screen_run(void);
+
+#include <stddef.h>
+/* v1.2.6: SHA-256 of a buffer as 64 lowercase hex characters. */
+void update_sha256_hex(const void *data, size_t len, char out[65]);

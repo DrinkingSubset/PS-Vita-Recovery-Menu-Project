@@ -23,6 +23,8 @@
 #include "sd2vita.h"
 #include "draw.h"
 #include "menu.h"
+#include "nav.h"
+#include "danger.h"
 
 /* ── Paths ──────────────────────────────────────────────────────────────── */
 #define STORAGE_CFG_UR0   "ur0:tai/storage_config.txt"
@@ -457,8 +459,8 @@ static void op_switch_mount(void *font) {
         display_end();
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_DOWN)) sel = (sel+1)%3;
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_UP))   sel = (sel+2)%3;
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN)) sel = (sel+1)%3;
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))   sel = (sel+2)%3;
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CROSS)) {
             snprintf(g_cfg.gcd,  sizeof(g_cfg.gcd),  "%s", presets[sel].gcd);
             snprintf(g_cfg.mcd,  sizeof(g_cfg.mcd),  "%s", presets[sel].mcd);
@@ -605,14 +607,20 @@ static void op_format_sd(void *font) {
     char mp[32];
     snprintf(mp, sizeof(mp), "%s:", g_cfg.gcd[0] ? g_cfg.gcd : "uma0");
 
-    char warn[256];
-    snprintf(warn, sizeof(warn),
-             "ALL data on %s (SD2Vita) will be permanently erased.", mp);
-    if (!confirm_dialog(font, "SD2Vita - Format Card", warn)) {
-        set_status("Cancelled."); return;
-    }
-    if (!confirm_dialog(font, "SD2Vita - Format Card [2/2]",
-                        "Final confirmation - CANNOT be undone.")) {
+    /* v1.2.6: one 60-second countdown screen replaces the two quick
+     * confirms, so a stray press of X can never start a format. */
+    char l0[64];
+    snprintf(l0, sizeof(l0), "EVERYTHING on %s (your SD2Vita card) is erased:", mp);
+    const char *const W[] = {
+        l0,
+        "games, apps, saves, homebrew, plugins, all files.",
+        "This CANNOT be undone. There is no backup.",
+        "",
+        "If this card is your ux0: (games and this app),",
+        "this app and your ux0:tai plugins go with it.",
+        "Copy anything you want to keep to your PC first.",
+    };
+    if (!danger_confirm("Storage Manager - Format SD2Vita Card", W, 7)) {
         set_status("Cancelled."); return;
     }
 
@@ -734,9 +742,9 @@ void sd2vita_screen_run(void *font) {
         display_end();
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = (sel + 1) % OPT_COUNT;
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = (sel - 1 + OPT_COUNT) % OPT_COUNT;
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CROSS)) {
             OPTS[sel].fn(font);

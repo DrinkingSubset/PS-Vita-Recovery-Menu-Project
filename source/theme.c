@@ -22,6 +22,7 @@
 #include "theme.h"
 #include "display.h"
 #include "rain.h"
+#include "nav.h"
 
 #define THEME_DIR   "ux0:data/vita_recovery"
 #define THEME_FILE  "ux0:data/vita_recovery/theme.cfg"
@@ -34,9 +35,9 @@ static const RetroColour RETRO[] = {
     { "Amber",   255, 191,   0 }, { "Yellow",  255, 255,   0 },
     { "Lime",    160, 255,   0 }, { "Green",     0, 230,   0 },
     { "Mint",      0, 255, 160 }, { "Cyan",      0, 230, 255 },
-    { "Blue",     70, 130, 255 }, { "Purple",  170,  90, 255 },
+    { "Blue",    100, 160, 255 }, { "Purple",  190, 120, 255 },   /* v1.2.6: brighter */
     { "Magenta", 255,   0, 255 }, { "Pink",    255, 110, 190 },
-    { "Silver",  150, 150, 150 },
+    { "Silver",  215, 215, 215 },   /* v1.2.6: was 150, too dark to read */
 };
 #define N_RETRO ((int)(sizeof(RETRO) / sizeof(RETRO[0])))
 #define N_THEMES (1 + N_RETRO)          /* 0 = Classic, 1.. = Retro colours */
@@ -71,13 +72,16 @@ static void apply(int idx) {
     g_tc.text     = scale(c, 100);
     g_tc.selected = RGBA8(255,255,255,255);
     g_tc.sel_bg   = RGBA8(0,0,0,255);           /* no selection bar */
-    g_tc.dim      = scale(c, 60);
+    /* v1.2.6: "dim" text (hints, details, footers) was 60% of the colour
+     * and hard to read, worst on Blue / Purple / Silver. Retro now draws it
+     * at full brightness like the rest of the text. */
+    g_tc.dim      = scale(c, 100);
     g_tc.green    = RGBA8( 80,255, 80,255);     /* meanings stay the same */
     g_tc.red      = RGBA8(255, 80, 80,255);
     g_tc.yellow   = RGBA8(255,220,  0,255);
     g_tc.title_bg = RGBA8(0,0,0,255);           /* no title / footer bars */
     g_tc.title    = scale(c, 100);
-    g_tc.header   = scale(c, 80);
+    g_tc.header   = scale(c, 100);
     g_tc.line     = scale(c, 30);               /* faint separators */
     psvDebugScreenSetFont(1);
 }
@@ -170,8 +174,8 @@ void theme_screen_run(void) {
         display_end();
 
         sceCtrlPeekBufferPositive(0, &now, 1);
-        if (pressed(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % N_THEMES;
-        if (pressed(&now, &old, SCE_CTRL_UP))   sel = (sel + N_THEMES - 1) % N_THEMES;
+        if (nav_repeat(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % N_THEMES;
+        if (nav_repeat(&now, &old, SCE_CTRL_UP))   sel = (sel + N_THEMES - 1) % N_THEMES;
         if (pressed(&now, &old, SCE_CTRL_SQUARE)) rain = !rain;
         if (pressed(&now, &old, SCE_CTRL_CROSS)) {
             if (save(sel, rain) >= 0) { g_saved = sel; g_rain = rain; }

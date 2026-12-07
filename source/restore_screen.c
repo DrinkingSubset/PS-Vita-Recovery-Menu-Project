@@ -33,6 +33,7 @@
 #include "restore.h"
 #include "draw.h"
 #include "menu.h"
+#include "nav.h"
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 #define WARN_Y       TITLE_H               /* 46 — warning row 1 y           */
@@ -208,9 +209,9 @@ void restore_screen_run(void *font) {
         /* ── Input ── */
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if ((ctrl.buttons & SCE_CTRL_DOWN) && !(old.buttons & SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             selected = (selected + 1) % OPTION_COUNT;
-        if ((ctrl.buttons & SCE_CTRL_UP) && !(old.buttons & SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             selected = (selected - 1 + OPTION_COUNT) % OPTION_COUNT;
 
         if ((ctrl.buttons & SCE_CTRL_CROSS) && !(old.buttons & SCE_CTRL_CROSS)

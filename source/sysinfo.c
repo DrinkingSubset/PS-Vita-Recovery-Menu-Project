@@ -7,6 +7,7 @@
 
 #include <psp2/power.h>
 #include <psp2/kernel/sysmem.h>
+#include <psp2/appmgr.h>
 #include <psp2/kernel/modulemgr.h>
 #include <psp2/io/stat.h>
 #include <psp2/io/dirent.h>
@@ -65,6 +66,9 @@
         draw_text(MENU_X, y, COLOR_DIM, label); \
     y += LINE_H; \
 } while(0)
+
+/* bytes -> tenths of a MB, rounded (v1.2.6) */
+#define MB10(x) ((unsigned int)(((unsigned long long)(x) * 10 + 524288) / 1048576))
 
 /* ── Battery lifetime formatter ──────────────────────────────────────── */
 static void fmt_lifetime(char *out, int out_sz) {
@@ -215,11 +219,56 @@ void sysinfo_draw(void *font, int scroll_y) {
 
     SECTION("-- Memory --");
     {
+        /* v1.2.6: RAM used / available. Free sizes always come from
+         * sceKernelGetFreeMemorySize. The totals (needed for "used") come
+         * from the app's memory budget (system apps only), or else Sony's
+         * fixed default budget for apps. */
         SceKernelFreeMemorySizeInfo mem;
+        memset(&mem, 0, sizeof(mem));
         mem.size = sizeof(mem);
         sceKernelGetFreeMemorySize(&mem);
-        ROWF("User RAM free:", COLOR_TEXT, "%d KB", mem.size_user  / 1024);
-        ROWF("CDRAM free:",    COLOR_TEXT, "%d KB", mem.size_cdram / 1024);
+
+        SceAppMgrBudgetInfo b;
+        memset(&b, 0, sizeof(b));
+        b.size = sizeof(b);
+        int have_budget = sceAppMgrGetBudgetInfo(&b) >= 0 && b.total_user_rw_mem > 0;
+
+        unsigned int ram_free  = (unsigned int)mem.size_user;
+        unsigned int vram_free = (unsigned int)mem.size_cdram;
+        unsigned int ram_total = 0, vram_total = 0;
+        if (have_budget) {
+            ram_total  = b.total_user_rw_mem;
+            vram_total = b.total_cdram_mem;
+            if (b.extra_mem_allowed) ram_total += b.total_extra_mem;
+            ram_free  = b.free_user_rw + (b.extra_mem_allowed ? b.free_extra_mem : 0);
+            vram_free = b.free_cdram_mem;
+        } else {
+            /* Normal apps can't read their budget, so use Sony's fixed
+             * default: 256 MiB main RAM (365 MiB in extended mode, which
+             * this app does not ask for) and 112 MiB CDRAM. */
+            ram_total  = (ram_free > (256u << 20)) ? (365u << 20) : (256u << 20);
+            vram_total = 112u << 20;
+        }
+
+        if (ram_total > ram_free) {
+            unsigned int used = ram_total - ram_free;
+            int pct = (int)((unsigned long long)used * 100 / ram_total);
+            ROWF("RAM used:", pct >= 90 ? COLOR_RED : pct >= 75 ? COLOR_YELLOW : COLOR_TEXT,
+                 "%u.%u MB of %u.%u MB (%d%%)", MB10(used) / 10, MB10(used) % 10,
+                 MB10(ram_total) / 10, MB10(ram_total) % 10, pct);
+        } else {
+            ROW("RAM used:", "unknown", COLOR_DIM);
+        }
+        ROWF("RAM available:", COLOR_GREEN, "%u.%u MB", MB10(ram_free) / 10, MB10(ram_free) % 10);
+
+        if (vram_total > vram_free) {
+            unsigned int used = vram_total - vram_free;
+            int pct = (int)((unsigned long long)used * 100 / vram_total);
+            ROWF("Video RAM used:", COLOR_TEXT, "%u.%u MB of %u.%u MB (%d%%)",
+                 MB10(used) / 10, MB10(used) % 10,
+                 MB10(vram_total) / 10, MB10(vram_total) % 10, pct);
+        }
+        ROWF("Video RAM avail:", COLOR_GREEN, "%u.%u MB", MB10(vram_free) / 10, MB10(vram_free) % 10);
     }
 
     DIVIDER();

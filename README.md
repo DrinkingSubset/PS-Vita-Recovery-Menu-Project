@@ -82,7 +82,7 @@ The creator and developer of PS Vita Recovery Menu (**DrinkingSubset**) is **not
 
 ---
 
-## PS Vita Recovery Menu v1.2.5
+## PS Vita Recovery Menu v1.2.6
 
 A custom recovery environment for the PS Vita (and PSTV) running HENkaku / h-encore / Ensō.
 Hold R at power-on to boot directly into the recovery menu (Ensō required for boot entry).
@@ -103,7 +103,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 * Home Screen Layout
 * Storage Manager
 * File Manager
-* Settings (Theme, FTP Server, Cheat Manager, Check for Updates)
+* Settings (Theme, FTP Server, Cheat Manager, Check for Updates, About & Credits)
 * Reboot
 * Power Off
 
@@ -126,7 +126,7 @@ Toggle any plugin on/off per section; changes save immediately (like AutoPlugin2
 * FTP Server, Cheat Manager, Check for Updates (described below)
 
 ### System Information
-Firmware version, model, Ensō status, motherboard series, live clocks, battery health, memory, active tai config path.
+Firmware version, model, Ensō status, motherboard series, live clocks, battery health, RAM used and available (live), active tai config path.
 
 ### Restore / Unbrick
 * Safe Mode Boot: disables plugins but keeps HENkaku, SD2Vita (storagemgr / gamesd) and the boot recovery plugins, so you can still reach ux0: and this menu. The config is backed up first.
@@ -161,7 +161,46 @@ Partition browser with folder and file operations. The viewer opens text files (
 Transfer files over Wi-Fi from your PC. System drives are listed read-only. There is no password, so use it on a network you trust.
 
 ### Cheat Manager (Settings)
-Vita native cheats and PSP CWCheat (.db) support.
+Cheats for Vita games (VitaCheat) and PSP games in Adrenaline (TempAR, or CWCheat if you prefer), with every game shown by name, ID and region. **How to Use** inside the Cheat Manager walks you through it on the Vita itself.
+
+**Vita games, step by step**
+1. **Plugin Setup → "VitaCheat: install / turn on".** The app downloads the VitaCheat build for your firmware from the [VitaCheat repo](https://github.com/r0ah/vitacheat) (z06 for 3.65 and newer, z04 for 3.60), copies it to `ur0:tai/` and `ux0:vitacheat/`, and adds it to `*KERNEL` in config.txt (backup: `config.txt.before_vitacheat`). Your config must be in `ur0:tai`.
+2. **Reboot** the Vita.
+3. **Download / Update Cheats → "Vita: cheats for my installed games".**
+4. **Vita Games:** your installed games first (green), then every other game grouped by region (US, EU, JP, Asia; L / R jump between groups). Pick the entry that matches your copy.
+5. **X** turns a cheat on: VitaCheat turns it on by itself when the game starts. Square turns all of a game's cheats off.
+6. In the game, **L + Right** opens VitaCheat.
+
+VitaCheat codes only work for the game version and kind of copy (NoNpDrm / retail or Vitamin / MaiDump) they were made for; the app warns when your copy is different.
+
+**PSP games, step by step**
+1. **Plugin Setup → "TempAR: use for PSP games".** [TempAR](https://github.com/raing3/tempar) 1.6.4 is built into the app (no download): it is copied to `ux0:pspemu/seplugins/TempAR/` and turned on in Adrenaline's `game.txt`.
+2. **Download / Update Cheats → "PSP: cheat database"** ([CWCheat-Database-Plus](https://github.com/Saramagrean/CWCheat-Database-Plus-), thousands of games). It is saved next to the plugin you use.
+3. **PSP Games:** your own ISOs and PSN games first (green), L / R jump by letter. **X** turns a cheat on for when the game starts.
+4. Close Adrenaline completely, start it again, then start the game.
+5. In the game, press **L + R + SELECT** together to open TempAR.
+
+The app sets TempAR up for Adrenaline (its `config.bin`): the menu opens with **L + R + SELECT** instead of TempAR's usual R + HOME (on the Vita that needs the PS button, which Adrenaline uses too), the game pauses while the menu is open, and cheats you turned on run as soon as the game starts. Your other TempAR settings are kept. If the menu still does not show, open Adrenaline's menu and choose **Reset Adrenaline Settings**.
+
+Prefer CWCheat? **Plugin Setup → "CWCheat: use for PSP games"** downloads CWCheat 0.2.3 (Takka's 6.20/6.60 build) from the [Internet Archive](https://archive.org/details/cwcheat_23_620hen), checks its SHA-256, and switches TempAR off (only one PSP cheat plugin runs at a time; your `cheat.db` moves along). In the game, hold SELECT for 3 seconds. **"Turn off the PSP cheat plugin"** switches both off.
+
+**GTA Liberty City Stories / Vice City Stories**
+TempAR's and CWCheat's menus do not show in these two games (the game freezes until you press PS and nothing appears). The **GTA LCS / VCS** page in the Cheat Manager installs plugins made for them, each explained on screen before anything is downloaded, straight from the author's GitHub release:
+* **[CheatDevice Remastered](https://github.com/Freakler/CheatDeviceRemastered)** (Freakler): cheats, editors and UserScripts for every version except the Japanese ones. In game: **L + Up**. Installs `ux0:pspemu/PSP/PLUGINS/cheatdevice_remastered/` and `seplugins/cheatdevice_remastered.prx`. Optional: the [community UserScripts](https://github.com/Freakler/CheatDeviceRemastered-UserScripts) (scripts you already have are never overwritten). Its author recommends Adrenaline Recovery → Advanced → Advanced configuration → **Force high memory layout ON** and 333 MHz.
+* **[Remastered Controls](https://github.com/TheOfficialFloW/RemasteredControls/releases/tag/GTARemastered)** (TheFloW, v2): camera on the right stick. Unmap the right stick in the official settings (hold PS in Adrenaline) first.
+* **[Native Resolution](https://github.com/TheOfficialFloW/GTANativeRes)** v0.3 (TheFloW): 960x544 with sharper textures. **The game runs at about 20 FPS while it is on; turn it off and it is back to about 30 FPS.** US v3.00 copies only (ULUS10041, ULUS10160). Needs **Force high memory layout OFF**, and other PSP games may not start while it is on. CheatDevice is put before it in `game.txt`, as its author asks.
+* **[Camera Patch Lite](https://github.com/Freakler/psp-camera_patch_lite)** (Freakler): right-stick camera in about 80 other PSP games (GTA is off in it on purpose). An existing `camera_patch_lite.ini` is kept.
+
+Each one can be turned on or off on its page. **Plugin Setup → "Put back my original game.txt"** restores `game.txt` as it was before the Cheat Manager first changed it (`game.txt.before_cheats`).
+
+**Good to know**
+* The app cannot run while a game is running, so cheats are set here before you play, and in the game with the plugin's own menu.
+* Downloads keep the cheats you turned on; every other cheat starts off. The old `cheat.db` is kept as `cheat.db.bak`.
+* If you save cheats inside TempAR's own menu, TempAR keeps them in `TempAR/cheats/<GAME ID>.db`; the app then edits that file for that game.
+* Back up your saves: some cheats can break them. Turn on a few cheats at a time.
+
+### About & Credits (Settings)
+What the Recovery Menu does, and credits by name for every plugin and cheat database the Cheat Manager installs (VitaCheat, TempAR, CWCheat, CheatDevice Remastered, Remastered Controls, GTA Native Resolution, camera_patch_lite and the databases): that work belongs to their authors, the app only makes it easy to install.
 
 ### Check for Updates (Settings)
 Checks this GitHub repository for the latest release and downloads the `.vpk` to `ux0:downloads/` with a SHA-256 check. You install it yourself with VitaShell. Uses its own HTTPS client (mbedTLS with bundled root certificates) because the Vita's built-in SSL cannot connect to GitHub on older firmware.
@@ -282,6 +321,7 @@ All testing so far used SD2Vita. Sony memory cards are not tested yet; reports w
 - Plugin manager, Plugin Fix, Restore / Unbrick and the Boot Recovery Installer all back up the config before changing it, write to a temporary file, read it back to check it, and only then replace the original (the old file is kept as `.old` until the swap succeeds).
 - Safe Mode and Reset keep HENkaku, SD2Vita and boot recovery plugins enabled, so ux0: and this menu stay reachable.
 - Confirmation screens need a fresh button press (a held X cannot skip them).
+- Dangerous actions (Format SD2Vita Card, Format Memory Card, Update System Software, Rebuild Database) show a warning and a 60-second countdown before X works.
 - Rebuild Database keeps the previous database as `ur0:shell/db/app.db.bak` and never runs while the home screen is using it. It backs up your home screen layout first.
 - Home Screen Layout never edits the live database: the restore is built and checked on a copy, swapped in by the boot plugin before the home screen starts, and the replaced database is kept as `app.db.prelayout`. If the swap fails, the original is put back.
 - Auto Safe Mode: after 3 boots in a row that never reach the home screen, plugins are turned off automatically (backup kept, Undo in Plugin Fix Mode, can be turned off in Settings).

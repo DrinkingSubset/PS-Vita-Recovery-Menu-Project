@@ -32,3 +32,57 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+------------------------------------------------------------------------
+Cheat databases (v1.2.6) - downloaded by the user, not included
+The Cheat Manager downloads cheat files on request from:
+  VitaCheat database          https://github.com/r0ah/vitacheat
+  CWCheat-Database-Plus       https://github.com/Saramagrean/CWCheat-Database-Plus-
+They are community collections by their authors and contributors.
+The plugins are also downloaded only on request, never included:
+  VitaCheat (FinalCheat) z06 / z04   https://github.com/r0ah/vitacheat (plugin/)
+  CWCheat 0.2.3 by weltall, 6.20/6.60 build by Takka
+                                     https://archive.org/details/cwcheat_23_620hen
+  GTA LCS / VCS page (downloaded from the authors' GitHub releases):
+  CheatDevice Remastered by Freakler https://github.com/Freakler/CheatDeviceRemastered
+  CheatDevice UserScripts            https://github.com/Freakler/CheatDeviceRemastered-UserScripts
+  RemasteredControls (GTA) by TheFloW (GPL-3.0)
+                                     https://github.com/TheOfficialFloW/RemasteredControls
+  GTANativeRes v0.3 by TheFloW (GPL-3.0)
+                                     https://github.com/TheOfficialFloW/GTANativeRes
+  camera_patch_lite by Freakler      https://github.com/Freakler/psp-camera_patch_lite
+
+
+------------------------------------------------------------------------
+TempAR 1.6.4 (third_party/tempar/, packed in the VPK as app0:tempar/)
+https://github.com/raing3/tempar - by raing3, based on MKUltra / NitePR.
+Included unchanged (tempar.prx, tempar_lite.prx) under this licence:
+
+Copyright (c) 2005/2006  James F
+Copyright (c) 2005/2006  Julian T
+Copyright (c) 2006  Rasmus B
+Copyright (c) 2005  John Kelley
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. The names of the authors may not be used to endorse or promote products
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

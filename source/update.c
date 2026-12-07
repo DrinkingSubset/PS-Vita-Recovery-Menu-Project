@@ -123,6 +123,15 @@ static void sha_final_hex(Sha256 *s, char out[65]) {
     out[64] = '\0';
 }
 
+/* v1.2.6: SHA-256 of a buffer as 64 hex characters (used by the Cheat
+ * Manager to check downloaded plugin files). */
+void update_sha256_hex(const void *data, size_t len, char out[65]) {
+    Sha256 s;
+    sha_init(&s);
+    sha_update(&s, (const uint8_t *)data, len);
+    sha_final_hex(&s, out);
+}
+
 /* ── Tiny JSON helpers (enough for the GitHub release object) ────────────── */
 
 /* Find "key": "value" between from..end and copy value into out. */

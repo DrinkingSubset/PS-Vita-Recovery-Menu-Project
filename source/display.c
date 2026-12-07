@@ -59,6 +59,17 @@ void display_hline(int x, int y, int w, uint32_t color) {
     psvDebugScreenFillRect(x, y, w, 1, color);
 }
 
+/* v1.2.6: in Retro themes, grey text (hard-coded greys such as Boot
+ * Diagnostics' [INFO] lines, or COLOR_DIM from older code) is drawn in the
+ * theme colour at full brightness, like all other text. White (the
+ * selected row) and the status colours (green / yellow / red) are kept. */
+static uint32_t retro_text(uint32_t c) {
+    if (!g_theme_retro) return c;
+    unsigned r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
+    if (r == g && g == b && r > 0 && r < 255) return g_tc.text;
+    return c;
+}
+
 /* Opaque text — draws fg + bg (bg = COLOR_BG by default) */
 /* While the rain is on, every string gets a black backing so the rain
  * passes behind words, never through them. */
@@ -69,7 +80,7 @@ static void rain_backing(int x, int y, const char *str) {
 
 void display_text(int x, int y, uint32_t color, const char *str) {
     rain_backing(x, y, str);
-    psvDebugScreenSetFgColor(color);
+    psvDebugScreenSetFgColor(retro_text(color));
     psvDebugScreenSetBgColor(COLOR_BG);
     psvDebugScreenSetCoordsXY(x, y);
     psvDebugScreenPrintf("%s", str);
@@ -78,7 +89,7 @@ void display_text(int x, int y, uint32_t color, const char *str) {
 /* Transparent text — fg only, leaves whatever is behind (use over colored bars) */
 void display_text_transp(int x, int y, uint32_t color, const char *str) {
     rain_backing(x, y, str);
-    psvDebugScreenSetFgColor(color);
+    psvDebugScreenSetFgColor(retro_text(color));
     psvDebugScreenSetBgColor(PSV_TRANSPARENT);
     psvDebugScreenSetCoordsXY(x, y);
     psvDebugScreenPrintf("%s", str);
@@ -87,7 +98,7 @@ void display_text_transp(int x, int y, uint32_t color, const char *str) {
 void display_char(int x, int y, uint32_t color, char c) {
     char one[2] = { c, 0 };
     rain_backing(x, y, one);
-    psvDebugScreenSetFgColor(color);
+    psvDebugScreenSetFgColor(retro_text(color));
     psvDebugScreenSetBgColor(COLOR_BG);
     psvDebugScreenSetCoordsXY(x, y);
     psvDebugScreenPrintf("%c", c);

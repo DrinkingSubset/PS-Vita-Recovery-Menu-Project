@@ -26,6 +26,7 @@
 #include "display.h"
 #include "menu.h"
 #include "autosafe.h"
+#include "nav.h"
 
 /* ── Layout constants (match global display.h) ───────────────────────── */
 #define PF_TITLE_H    46
@@ -571,9 +572,9 @@ static void pf_view_toggle(void) {
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (pf_btn(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = pf_next_plugin_row(sel, 1);
-        if (pf_btn(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = pf_next_plugin_row(sel, -1);
 
         /* Triangle — toggle */
@@ -716,9 +717,9 @@ void plugin_fix_run(void *font) {
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (pf_btn(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = (sel + 1) % PF_OPTION_COUNT;
-        if (pf_btn(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = (sel - 1 + PF_OPTION_COUNT) % PF_OPTION_COUNT;
 
         if (pf_btn(&ctrl, &old, SCE_CTRL_CROSS)) {

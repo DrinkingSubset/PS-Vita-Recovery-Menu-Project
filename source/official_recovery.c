@@ -25,6 +25,8 @@
 #include "draw.h"
 #include "menu.h"
 #include "layout.h"
+#include "nav.h"
+#include "danger.h"
 
 #define APP_DB_PATH  "ur0:shell/db/app.db"
 #define UX0_PATH     "ux0:"
@@ -69,6 +71,7 @@ static void draw_footerbar(const char *hint) {
 }
 
 /* ── Confirm dialog ──────────────────────────────────────────────────────── */
+__attribute__((unused))   /* v1.2.6: dangerous actions use danger_confirm */
 static int confirm_screen(void *font, const char *title,
                            const char *warning, const char *detail) {
     SceCtrlData old, ctrl;
@@ -315,14 +318,8 @@ static void do_rebuild_database(void *font) {
         "Games, apps and saves are NOT deleted.",
         "The first boot after this takes longer.",
     };
-    if (!warn_screen("Sony Recovery - Rebuild Database", W, 10)) {
-        cancel_return();
-        return;
-    }
-    if (!confirm_screen(font,
-            "Rebuild Database [2/2]",
-            "Are you sure? Folders and layout will be lost.",
-            "Press X to schedule the rebuild for next boot.")) {
+    /* v1.2.6: 60-second countdown (replaces the warning + quick confirm) */
+    if (!danger_confirm("Sony Recovery - Rebuild Database", W, 10)) {
         cancel_return();
         return;
     }
@@ -363,20 +360,18 @@ static void do_rebuild_database(void *font) {
 }
 
 static void do_format_memory_card(void *font) {
-    if (!confirm_screen(font,
-            "Sony Recovery - Format Memory Card",
-            "ALL data on ux0: will be deleted.",
-            "ux0:tai/ is preserved. HENkaku stays intact."))
-        goto cancelled;
-    if (!confirm_screen(font,
-            "Format Memory Card [2/3]",
-            "Are you absolutely sure? CANNOT be undone.",
-            "ux0:tai/ preserved. Everything else deleted."))
-        goto cancelled;
-    if (!confirm_screen(font,
-            "Format Memory Card [FINAL]",
-            "LAST CHANCE - press X to begin format.",
-            "Press O to cancel."))
+    /* v1.2.6: a 60-second countdown replaces the three quick confirms */
+    static const char *const W[] = {
+        "EVERYTHING on ux0: is deleted:",
+        "all games, apps, game saves, homebrew, music,",
+        "videos, pictures and settings stored there.",
+        "This CANNOT be undone. There is no backup.",
+        "",
+        "Kept: ux0:tai/ (so HENkaku plugins still load).",
+        "This app is on ux0: and is deleted too.",
+        "Copy your saves and files to a PC first.",
+    };
+    if (!danger_confirm("Sony Recovery - Format Memory Card", W, 8))
         goto cancelled;
 
     display_start(); display_clear(COLOR_BG);
@@ -448,29 +443,38 @@ static void do_restore_system(void *font) {
 }
 
 static void do_update_system(void *font) {
-    if (!confirm_screen(font,
-            "Sony Recovery - Update System Software",
-            "UPDATING WILL REMOVE HENkaku / taiHEN.",
-            "Only proceed if you intend to update FW.")) {
-        cancel_return();
-        return;
-    }
+    /* v1.2.6: check for the update file first, then a 60-second countdown */
     SceIoStat st;
-    if (sceIoGetstat(UPDATE_PUP, &st) >= 0) {
-        snprintf(g_msg, sizeof(g_msg), "Found PSP2UPDAT.PUP. Rebooting...");
-        display_start(); display_clear(COLOR_BG);
-        draw_titlebar("Sony Recovery - Update System Software");
-        draw_text(MENU_X, TITLE_H + 8,
-                  COLOR_YELLOW, "Starting update from memory card...");
-        draw_text(MENU_X, TITLE_H + 8 + LINE_H, COLOR_DIM, "Do NOT power off.");
-        draw_footerbar("");
-        display_end();
-        scePowerRequestColdReset();
-    } else {
+    if (sceIoGetstat(UPDATE_PUP, &st) < 0) {
         snprintf(g_msg, sizeof(g_msg),
                  "No file at ux0:update/PSP2UPDAT.PUP");
         result_screen(font, "Update System Software", 0, 0);
+        return;
     }
+    static const char *const W[] = {
+        "The Vita restarts and installs the system update",
+        "in ux0:update/PSP2UPDAT.PUP.",
+        "",
+        "UPDATING REMOVES HENkaku / taiHEN and Enso.",
+        "Plugins, homebrew and this app stop working.",
+        "Firmware updates can NOT be undone: you may never",
+        "be able to hack this Vita again on newer firmware.",
+        "",
+        "Do NOT power off while it updates.",
+    };
+    if (!danger_confirm("Sony Recovery - Update System Software", W, 9)) {
+        cancel_return();
+        return;
+    }
+    snprintf(g_msg, sizeof(g_msg), "Found PSP2UPDAT.PUP. Rebooting...");
+    display_start(); display_clear(COLOR_BG);
+    draw_titlebar("Sony Recovery - Update System Software");
+    draw_text(MENU_X, TITLE_H + 8,
+              COLOR_YELLOW, "Starting update from memory card...");
+    draw_text(MENU_X, TITLE_H + 8 + LINE_H, COLOR_DIM, "Do NOT power off.");
+    draw_footerbar("");
+    display_end();
+    scePowerRequestColdReset();
 }
 
 void official_recovery_rebuild_database(void *font) { do_rebuild_database(font); }
@@ -547,9 +551,9 @@ void official_recovery_screen_run(void *font) {
         display_end();
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             selected = (selected + 1) % 5;
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             selected = (selected - 1 + 5) % 5;
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CROSS))
             OPTIONS[selected].fn(font);

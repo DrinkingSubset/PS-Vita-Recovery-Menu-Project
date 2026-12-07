@@ -10,6 +10,7 @@
 #include <stdlib.h>
 
 #include "menu.h"
+#include "nav.h"
 #include "draw.h"
 #include "plugins.h"
 #include "sysinfo.h"
@@ -21,6 +22,7 @@
 #include "theme.h"
 #include "sd2vita.h"
 #include "cheat_manager.h"
+#include "about.h"
 #include "filemanager.h"
 #include "plugin_fix.h"
 #include "diag.h"
@@ -120,6 +122,8 @@ static void action_show_diag(void)          { g_show_diag = 1; }
 static void action_show_ri(void)            { g_show_ri   = 1; }
 static void action_show_ftp(void)           { g_show_ftp  = 1; }
 static void action_show_update(void)        { g_show_update = 1; }
+static int g_show_about = 0;
+static void action_show_about(void)         { g_show_about = 1; }
 static void action_clean_config(void) {
     // Show warning first
     display_start();
@@ -443,6 +447,7 @@ static void build_settings_menu_impl(Menu *main) {
     g_settings_items[n++] = (MenuItem){ "FTP Server",                 ITEM_ACTION, 0, action_show_ftp,    NULL };
     g_settings_items[n++] = (MenuItem){ "Cheat Manager",              ITEM_ACTION, 0, action_show_cheats, NULL };
     g_settings_items[n++] = (MenuItem){ "Check for Updates",          ITEM_ACTION, 0, action_show_update, NULL };
+    g_settings_items[n++] = (MenuItem){ "About & Credits",            ITEM_SCREEN, 0, action_show_about,  NULL };
 
     g_settings_menu.title    = "Settings";
     g_settings_menu.items    = g_settings_items;
@@ -461,13 +466,13 @@ static void build_main_menu_impl(void) {
     g_main_items[n++] = (MenuItem){ "",                     ITEM_SEPARATOR,0, NULL,                     NULL };
     g_main_items[n++] = (MenuItem){ "Plugins",              ITEM_SUBMENU,  0, NULL,                     &g_plugin_menu };
     g_main_items[n++] = (MenuItem){ "Advanced",             ITEM_SUBMENU,  0, NULL,                     &g_advanced_menu };
-    g_main_items[n++] = (MenuItem){ "System Info",          ITEM_ACTION,   0, action_show_sysinfo,      NULL };
-    g_main_items[n++] = (MenuItem){ "Restore / Unbrick",    ITEM_ACTION,   0, action_show_restore,      NULL };
-    g_main_items[n++] = (MenuItem){ "Plugin Fix Mode",       ITEM_ACTION,   0, action_show_plugin_fix,   NULL };
-    g_main_items[n++] = (MenuItem){ "Sony Recovery",        ITEM_ACTION,   0, action_show_official_rec, NULL };
-    g_main_items[n++] = (MenuItem){ "Home Screen Layout",   ITEM_ACTION,   0, action_show_layout,       NULL };
-    g_main_items[n++] = (MenuItem){ "Storage Manager",      ITEM_ACTION,   0, action_show_sd2vita,      NULL };
-    g_main_items[n++] = (MenuItem){ "File Manager",     ITEM_ACTION,   0, action_show_filemanager,  NULL };
+    g_main_items[n++] = (MenuItem){ "System Info",          ITEM_SCREEN,  0, action_show_sysinfo,      NULL };
+    g_main_items[n++] = (MenuItem){ "Restore / Unbrick",    ITEM_SCREEN,  0, action_show_restore,      NULL };
+    g_main_items[n++] = (MenuItem){ "Plugin Fix Mode",       ITEM_SCREEN,  0, action_show_plugin_fix,   NULL };
+    g_main_items[n++] = (MenuItem){ "Sony Recovery",        ITEM_SCREEN,  0, action_show_official_rec, NULL };
+    g_main_items[n++] = (MenuItem){ "Home Screen Layout",   ITEM_SCREEN,  0, action_show_layout,       NULL };
+    g_main_items[n++] = (MenuItem){ "Storage Manager",      ITEM_SCREEN,  0, action_show_sd2vita,      NULL };
+    g_main_items[n++] = (MenuItem){ "File Manager",     ITEM_SCREEN,  0, action_show_filemanager,  NULL };
     g_main_items[n++] = (MenuItem){ "Settings",          ITEM_SUBMENU, 0, NULL,                     &g_settings_menu };
     g_main_items[n++] = (MenuItem){ "",                     ITEM_SEPARATOR,0, NULL,                     NULL };
     g_main_items[n++] = (MenuItem){ "Reboot",               ITEM_ACTION,   0, action_reboot,            NULL };
@@ -492,51 +497,18 @@ void menu_handle_input(Menu **current, SceCtrlData *old) {
 
     Menu *m = *current;
 
-    /* Match draw.c exactly: H_ITEM=LINE_H=24, CONTENT_TOP=46, CONTENT_BOT=514 */
-    #define _H_ITEM 24
-    #define _H_SEP   8
-    #define _CBOT   514
-    #define _CTOP    46
-    #define _CH     (_CBOT - _CTOP)   /* 468px visible area */
-
-    if (pressed(&ctrl, old, SCE_CTRL_DOWN)) {
-        int guard = 0;
-        do {
-            m->selected = (m->selected + 1) % m->count;
-        } while (++guard < m->count &&
-                 (m->items[m->selected].type == ITEM_SEPARATOR ||
-                  m->items[m->selected].type == ITEM_HEADER));
-        // Scroll down: ensure selected item is visible
-        // Calculate pixel offset of selected item from scroll
-        while (1) {
-            int y = 0;
-            for (int i = m->scroll; i < m->selected; i++)
-                y += (m->items[i].type == ITEM_SEPARATOR) ? _H_SEP : _H_ITEM;
-            if (y + _H_ITEM <= _CH) break;
-            m->scroll++;
-        }
-    }
-
-    if (pressed(&ctrl, old, SCE_CTRL_UP)) {
-        int guard = 0;
-        do {
-            m->selected = (m->selected - 1 + m->count) % m->count;
-        } while (++guard < m->count &&
-                 (m->items[m->selected].type == ITEM_SEPARATOR ||
-                  m->items[m->selected].type == ITEM_HEADER));
-        // Scroll up: if selected is above scroll, move scroll up
-        if (m->selected < m->scroll)
-            m->scroll = m->selected;
-        // Also handle wrap-around: jumped from bottom to top
-        if (m->selected == 0)
-            m->scroll = 0;
-    }
+    /* v1.2.6: held Up/Down repeats; both ends wrap around (nav.c) */
+    if (nav_repeat(&ctrl, old, SCE_CTRL_DOWN))
+        menu_nav_move(m, 1);
+    else if (nav_repeat(&ctrl, old, SCE_CTRL_UP))
+        menu_nav_move(m, -1);
 
     if (pressed(&ctrl, old, SCE_CTRL_CROSS)) {
         MenuItem *item = &m->items[m->selected];
 
         switch (item->type) {
             case ITEM_ACTION:
+            case ITEM_SCREEN:   /* v1.2.6: opens a screen (drawn with >) */
                 if (item->action) item->action();
                 break;
 
@@ -772,6 +744,12 @@ void menu_run(void) {
             sceCtrlPeekBufferPositive(0, &old_ctrl, 1);   /* held != new press */
             continue;
         }
+        if (g_show_about) {
+            g_show_about = 0;
+            about_screen_run();
+            sceCtrlPeekBufferPositive(0, &old_ctrl, 1);   /* held != new press */
+            continue;
+        }
         if (g_show_cheat_manager) {
             g_show_cheat_manager = 0;
             g_recheck_boot = 1;
@@ -833,9 +811,10 @@ void menu_run(void) {
                 g_show_sysinfo = 0;
                 g_sysinfo_scroll = 0;
             }
-            if ((ctrl.buttons & SCE_CTRL_DOWN) && !(old_ctrl.buttons & SCE_CTRL_DOWN))
+            /* v1.2.6: hold to keep scrolling (a page, so it stops at the ends) */
+            if (nav_repeat(&ctrl, &old_ctrl, SCE_CTRL_DOWN))
                 if (g_sysinfo_scroll < SYSINFO_MAX_SCROLL) g_sysinfo_scroll += 24;
-            if ((ctrl.buttons & SCE_CTRL_UP) && !(old_ctrl.buttons & SCE_CTRL_UP))
+            if (nav_repeat(&ctrl, &old_ctrl, SCE_CTRL_UP))
                 if (g_sysinfo_scroll > 0) g_sysinfo_scroll -= 24;
             old_ctrl = ctrl;
         } else {

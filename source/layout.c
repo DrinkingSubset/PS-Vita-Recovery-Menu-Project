@@ -32,6 +32,7 @@
 #include "official_recovery.h"
 #include "compat.h"
 #include "draw.h"
+#include "nav.h"
 
 #define LIVE_DB     "ur0:shell/db/app.db"
 #define STAGE_DB    "ur0:shell/db/app.db.new"
@@ -488,8 +489,8 @@ void layout_screen_run(void *font) {
         display_end();
 
         sceCtrlPeekBufferPositive(0, &now, 1);
-        if (pressed(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % N_OPTS;
-        if (pressed(&now, &old, SCE_CTRL_UP))   sel = (sel + N_OPTS - 1) % N_OPTS;
+        if (nav_repeat(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % N_OPTS;
+        if (nav_repeat(&now, &old, SCE_CTRL_UP))   sel = (sel + N_OPTS - 1) % N_OPTS;
         if (pressed(&now, &old, SCE_CTRL_CIRCLE)) { wait_release(); return; }
         if (pressed(&now, &old, SCE_CTRL_CROSS)) {
             wait_release();

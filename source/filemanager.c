@@ -29,6 +29,7 @@
 #include "draw.h"
 #include "menu.h"
 #include "fs_policy.h"
+#include "nav.h"
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 #define FM_TITLE_H    46
@@ -266,7 +267,7 @@ static void fm_view_text(const char *filepath, int readonly) {
     if (nlines == 0) nlines = 1;
 
     int vis = FM_LIST_H / FM_ROW_H - (truncated ? 1 : 0);
-    int top = 0, left = 0, hold = 0;
+    int top = 0, left = 0;
     SceCtrlData old, ctrl;
     do { sceCtrlPeekBufferPositive(0, &old, 1); } while (old.buttons);
 
@@ -324,13 +325,11 @@ static void fm_view_text(const char *filepath, int readonly) {
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CIRCLE)) break;
 
-        /* Up/Down: once on press, then repeat while held (~0.4 s delay) */
-        int dir = 0;
-        if (ctrl.buttons & (SCE_CTRL_UP | SCE_CTRL_DOWN)) {
-            hold++;
-            if (hold == 1 || (hold > 24 && hold % 3 == 0))
-                dir = (ctrl.buttons & SCE_CTRL_DOWN) ? 1 : -1;
-        } else hold = 0;
+        /* Up/Down: once on press, then repeat while held (v1.2.6: shared
+         * nav.c timing). A text page, so it stops at the top and bottom. */
+        int dn = nav_repeat(&ctrl, &old, SCE_CTRL_DOWN);
+        int up = nav_repeat(&ctrl, &old, SCE_CTRL_UP);
+        int dir = dn - up;
         int maxtop = nlines > vis ? nlines - vis : 0;
         top += dir;
         if (btn_pressed(&ctrl, &old, SCE_CTRL_RTRIGGER)) top += vis;
@@ -450,9 +449,9 @@ static void fm_op_menu(const char *filepath, const char *name,
         display_end();
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = (sel + 1) % OP_COUNT;
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = (sel - 1 + OP_COUNT) % OP_COUNT;
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CIRCLE)) break;
 
@@ -668,20 +667,14 @@ void filemanager_screen_run(void *font) {
         /* Input */
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_DOWN)) {
-            if (g_selected + 1 < g_entry_count) {
-                g_selected++;
-                if (g_selected >= g_scroll + FM_MAX_ROWS)
-                    g_scroll++;
-            }
-        }
-        if (btn_pressed(&ctrl, &old, SCE_CTRL_UP)) {
-            if (g_selected > 0) {
-                g_selected--;
-                if (g_selected < g_scroll)
-                    g_scroll--;
-            }
-        }
+        /* v1.2.6: hold to repeat; wraps from the last entry to the first
+         * and back. Scroll follows the selection. */
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN) && g_entry_count > 0)
+            g_selected = (g_selected + 1) % g_entry_count;
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP) && g_entry_count > 0)
+            g_selected = (g_selected + g_entry_count - 1) % g_entry_count;
+        if (g_selected < g_scroll) g_scroll = g_selected;
+        if (g_selected >= g_scroll + FM_MAX_ROWS) g_scroll = g_selected - FM_MAX_ROWS + 1;
 
         /* X — enter / open */
         if (btn_pressed(&ctrl, &old, SCE_CTRL_CROSS)) {

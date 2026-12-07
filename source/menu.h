@@ -9,7 +9,8 @@ typedef enum {
     ITEM_SUBMENU,
     ITEM_BACK,
     ITEM_SEPARATOR,
-    ITEM_HEADER
+    ITEM_HEADER,
+    ITEM_SCREEN       /* v1.2.6: like ITEM_ACTION, opens a screen; drawn with ">" */
 } MenuItemType;
 
 typedef struct MenuItem {

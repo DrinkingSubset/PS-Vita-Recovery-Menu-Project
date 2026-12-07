@@ -86,7 +86,7 @@ void draw_menu(void *unused, Menu *menu) {
                 char buf[16];
                 snprintf(buf, sizeof(buf), "[%s]", item->enabled ? "ON " : "OFF");
                 display_text_transp(SCREEN_W - 88, y, COLOR_SELECTED, buf);
-            } else if (item->type == ITEM_SUBMENU) {
+            } else if (item->type == ITEM_SUBMENU || item->type == ITEM_SCREEN) {
                 display_text_transp(SCREEN_W - 24, y, COLOR_SELECTED, ">");
             }
         } else {
@@ -97,7 +97,7 @@ void draw_menu(void *unused, Menu *menu) {
                 char buf[16];
                 snprintf(buf, sizeof(buf), "[%s]", item->enabled ? "ON " : "OFF");
                 display_text(SCREEN_W - 88, y, item->enabled ? COLOR_GREEN : COLOR_RED, buf);
-            } else if (item->type == ITEM_SUBMENU) {
+            } else if (item->type == ITEM_SUBMENU || item->type == ITEM_SCREEN) {
                 display_text(SCREEN_W - 24, y, COLOR_DIM, ">");
             }
         }

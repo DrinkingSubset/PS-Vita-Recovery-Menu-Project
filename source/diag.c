@@ -57,6 +57,7 @@
 #include "draw.h"
 #include "display.h"
 #include "menu.h"
+#include "nav.h"
 
 /* ── Severity ────────────────────────────────────────────────────────────── */
 typedef enum { SEV_OK = 0, SEV_INFO = 1, SEV_WARN = 2, SEV_FAIL = 3 } DiagSev;
@@ -1086,16 +1087,16 @@ void diag_run(void) {
         }
 
         if (open < 0) {
-            if (pressed(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % S_COUNT;
-            if (pressed(&now, &old, SCE_CTRL_UP))   sel = (sel + S_COUNT - 1) % S_COUNT;
+            if (nav_repeat(&now, &old, SCE_CTRL_DOWN)) sel = (sel + 1) % S_COUNT;
+            if (nav_repeat(&now, &old, SCE_CTRL_UP))   sel = (sel + S_COUNT - 1) % S_COUNT;
             if (pressed(&now, &old, SCE_CTRL_CROSS)) { open = sel; scroll = 0; }
             if (pressed(&now, &old, SCE_CTRL_CIRCLE)) { drain(&old); break; }
         } else {
             int view = BODY_B - BODY_T - 4;
             int max = detail_height(open) - view;
             if (max < 0) max = 0;
-            if (pressed(&now, &old, SCE_CTRL_DOWN)) { scroll += LINE_H * 3; if (scroll > max) scroll = max; }
-            if (pressed(&now, &old, SCE_CTRL_UP))   { scroll -= LINE_H * 3; if (scroll < 0) scroll = 0; }
+            if (nav_repeat(&now, &old, SCE_CTRL_DOWN)) { scroll += LINE_H * 3; if (scroll > max) scroll = max; }
+            if (nav_repeat(&now, &old, SCE_CTRL_UP))   { scroll -= LINE_H * 3; if (scroll < 0) scroll = 0; }
             if (pressed(&now, &old, SCE_CTRL_RTRIGGER) || pressed(&now, &old, SCE_CTRL_RIGHT)) {
                 open = (open + 1) % S_COUNT; sel = open; scroll = 0;
             }

@@ -37,6 +37,7 @@
 #include "display.h"
 #include "draw.h"
 #include "menu.h"
+#include "nav.h"
 
 /* ── Paths ───────────────────────────────────────────────────────────────── */
 #define RI_SKPRX_SRC   "app0:boot_recovery.skprx"   /* kernel plugin source */
@@ -717,9 +718,9 @@ void recovery_installer_run(void) {
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (ri_btn(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = (sel + 1) % RI_OPT_COUNT;
-        if (ri_btn(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = (sel - 1 + RI_OPT_COUNT) % RI_OPT_COUNT;
 
         if (ri_btn(&ctrl, &old, SCE_CTRL_CROSS)) {

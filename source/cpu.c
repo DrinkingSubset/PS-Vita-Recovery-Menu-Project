@@ -13,6 +13,7 @@
 #include "display.h"
 #include "draw.h"
 #include "menu.h"
+#include "nav.h"
 
 /* ── Frequency tables ──────────────────────────────────────────────────── */
 /* v1.1.4: ARM 500 removed (the system caps it at 444) and BUS 166 removed
@@ -318,9 +319,9 @@ void cpu_screen_run(void) {
 
         sceCtrlPeekBufferPositive(0, &ctrl, 1);
 
-        if (btn(&ctrl, &old, SCE_CTRL_UP))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_UP))
             sel = (sel - 1 + 4) % 4;
-        if (btn(&ctrl, &old, SCE_CTRL_DOWN))
+        if (nav_repeat(&ctrl, &old, SCE_CTRL_DOWN))
             sel = (sel + 1) % 4;
 
         if (btn(&ctrl, &old, SCE_CTRL_LEFT) ||
