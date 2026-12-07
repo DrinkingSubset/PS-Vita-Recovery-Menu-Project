@@ -12,3 +12,6 @@ void recovery_installer_run(void);
  * 1 = installed but the plugin files are older than this app's,
  * 2 = partly installed (a file or config line is missing). */
 int recovery_installer_needs_update(void);
+
+/* v1.2.5: 1 = both boot plugins installed and listed in the tai config */
+int recovery_installer_is_installed(void);

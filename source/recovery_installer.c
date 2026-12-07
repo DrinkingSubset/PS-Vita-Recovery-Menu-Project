@@ -597,6 +597,12 @@ static int ri_outdated(void) {
     return !(ri_files_equal(RI_SKPRX_SRC, k) && ri_files_equal(RI_SUPRX_SRC, u));
 }
 
+/* v1.2.5: 1 = both boot plugins are installed and listed in the config */
+int recovery_installer_is_installed(void) {
+    int a, b, c, d;
+    return ri_get_status(&a, &b, &c, &d) ? 1 : 0;
+}
+
 int recovery_installer_needs_update(void) {
     int a, b, c, d;
     int installed = ri_get_status(&a, &b, &c, &d);

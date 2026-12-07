@@ -433,26 +433,11 @@ static void build_advanced_menu_impl(Menu *main) {
 }
 
 /* v1.2.2: Settings - Theme, plus FTP / Cheat Manager / Updates */
-/* v1.2.4: Auto Safe Mode is on unless ur0:tai/autosafe_off exists
- * (boot_recovery.skprx checks the same file at boot). */
-#define AUTOSAFE_OFF_FLAG "ur0:tai/autosafe_off"
-static int autosafe_is_on(void) {
-    SceIoStat st;
-    return sceIoGetstat(AUTOSAFE_OFF_FLAG, &st) < 0;
-}
-static void action_toggle_autosafe(void) {
-    if (autosafe_is_on()) {
-        SceUID fd = sceIoOpen(AUTOSAFE_OFF_FLAG, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
-        if (fd >= 0) sceIoClose(fd);
-    } else {
-        sceIoRemove(AUTOSAFE_OFF_FLAG);
-    }
-}
+/* v1.2.5: Auto Safe Mode moved to Plugin Fix Mode (next to Undo Safe Mode) */
 
 static void build_settings_menu_impl(Menu *main) {
     int n = 0;
     g_settings_items[n++] = (MenuItem){ "Theme",                      ITEM_ACTION, 0, action_show_theme, NULL };
-    g_settings_items[n++] = (MenuItem){ "Auto Safe Mode",             ITEM_TOGGLE, autosafe_is_on(), action_toggle_autosafe, NULL };
     g_settings_items[n++] = (MenuItem){ "",                           ITEM_SEPARATOR, 0, NULL,              NULL };
     /* moved here from the main menu in v1.2.2 */
     g_settings_items[n++] = (MenuItem){ "FTP Server",                 ITEM_ACTION, 0, action_show_ftp,    NULL };
@@ -590,14 +575,7 @@ void menu_handle_input(Menu **current, SceCtrlData *old) {
                         it->enabled = g_dev_unlock;
                     }
                 }
-                // v1.2.4: Auto Safe Mode toggle in Settings (the file is the truth)
-                else if (m == &g_settings_menu) {
-                    MenuItem *it = &m->items[m->selected];
-                    if (it->action == action_toggle_autosafe) {
-                        it->action();
-                        it->enabled = autosafe_is_on();
-                    }
-                }
+
                 break;
 
             case ITEM_SUBMENU:

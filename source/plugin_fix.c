@@ -25,6 +25,7 @@
 #include "draw.h"
 #include "display.h"
 #include "menu.h"
+#include "autosafe.h"
 
 /* ── Layout constants (match global display.h) ───────────────────────── */
 #define PF_TITLE_H    46
@@ -622,12 +623,13 @@ static const PfOption PF_OPTIONS[] = {
     { "Safe Mode",        "Disable all non-essential plugins (keeps henkaku)" },
     { "View & Toggle",    "Browse and toggle individual plugins"               },
     { "Undo Safe Mode",   "Put back your exact config from before Safe Mode"   },
+    { "Auto Safe Mode",   "Safe Mode by itself after 3 failed boots (info)"    },  /* v1.2.5 */
     { "Re-enable All",    "Turn on ALL plugins, even ones you had turned off"  },
     { "Reset to Minimal", "Overwrite config with bare HENkaku minimum"         },
     { "Backup Config",    "Save current config.txt to ur0:tai/config_backup.txt" },
     { "Restore Backup",   "Restore config from ur0:tai/config_backup.txt"        },
 };
-#define PF_OPTION_COUNT 7
+#define PF_OPTION_COUNT 8
 
 void plugin_fix_run(void *font) {
     (void)font;
@@ -635,7 +637,7 @@ void plugin_fix_run(void *font) {
     /* Load plugins from disk at entry */
     plugins_load();
 
-    int sel = 0;
+    int sel = 0, top = 0;      /* v1.2.5: 8 options, 7 fit: the list scrolls */
     SceCtrlData old, ctrl;
     memset(&old, 0, sizeof(old));
     pf_drain(&old);
@@ -680,23 +682,34 @@ void plugin_fix_run(void *font) {
 
         display_hline(0, PF_SEP_Y, SCREEN_W, RGBA8(50, 50, 50, 255));
 
-        /* Option rows */
-        for (int i = 0; i < PF_OPTION_COUNT; i++) {
-            int y = PF_OPT_Y + i * PF_OPT_ROW_H;
-            if (y + PF_OPT_ROW_H > PF_FOOTER_Y) break;
+        /* Option rows (scrolled so the selected one is always shown) */
+        int vis = (PF_FOOTER_Y - PF_OPT_Y) / PF_OPT_ROW_H;
+        if (sel < top) top = sel;
+        if (sel >= top + vis) top = sel - vis + 1;
+        char auto_label[32];
+        snprintf(auto_label, sizeof(auto_label), "Auto Safe Mode: %s",
+                 autosafe_is_on() ? "ON" : "OFF");
+        for (int i = top; i < PF_OPTION_COUNT && i < top + vis; i++) {
+            int y = PF_OPT_Y + (i - top) * PF_OPT_ROW_H;
+            const char *label = (i == 3) ? auto_label : PF_OPTIONS[i].label;
 
             int is_sel = (i == sel);
             if (is_sel)
                 display_rect(0, y - 1, SCREEN_W - 8, PF_OPT_ROW_H, COLOR_SEL_BG);
 
             if (is_sel) {
-                display_text_transp(MENU_X, y,           COLOR_SELECTED, PF_OPTIONS[i].label);
+                display_text_transp(MENU_X, y,           COLOR_SELECTED, label);
                 display_text_transp(MENU_X, y + LINE_H,  COLOR_SELECTED, PF_OPTIONS[i].desc);
             } else {
-                display_text(MENU_X, y,           COLOR_TEXT, PF_OPTIONS[i].label);
+                display_text(MENU_X, y,           COLOR_TEXT, label);
                 display_text(MENU_X, y + LINE_H,  COLOR_DIM,  PF_OPTIONS[i].desc);
             }
         }
+        /* more rows above / below */
+        if (top > 0)
+            display_text(SCREEN_W - 40, PF_OPT_Y, COLOR_DIM, "^");
+        if (top + vis < PF_OPTION_COUNT)
+            display_text(SCREEN_W - 40, PF_OPT_Y + (vis - 1) * PF_OPT_ROW_H + LINE_H, COLOR_DIM, "v");
 
         pf_footer("[X] Execute    [Up/Down] Select    [O] Back");
         display_end();
@@ -713,10 +726,11 @@ void plugin_fix_run(void *font) {
                 case 0: pf_safe_mode();    plugins_load(); break;
                 case 1: pf_view_toggle();  plugins_load(); break;
                 case 2: pf_undo_safe_mode(); plugins_load(); break;
-                case 3: pf_reenable_all(); plugins_load(); break;
-                case 4: pf_reset_config(); break;
-                case 5: pf_backup_config();  break;
-                case 6: pf_restore_config(); plugins_load(); break;
+                case 3: autosafe_screen_run(); break;
+                case 4: pf_reenable_all(); plugins_load(); break;
+                case 5: pf_reset_config(); break;
+                case 6: pf_backup_config();  break;
+                case 7: pf_restore_config(); plugins_load(); break;
             }
             pf_drain(&old);
         }

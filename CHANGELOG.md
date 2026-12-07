@@ -3,6 +3,17 @@
 By DrinkingSubset. Newest version first. Copy a version's block straight into
 the GitHub release notes.
 
+## v1.2.5
+**Boot Diagnostics: free space and a report you can share.**
+
+- **Free space (Storage section).** Shows how much space is left on `ux0:` and `ur0:` (and `imc0:` / `uma0:` / `grw0:` / `xmc0:` when mounted).
+  - `ux0:` under 500 MB free: warning (games and saves start failing).
+  - `ur0:` under 100 MB free: warning; under 20 MB: problem. Settings, the tai config and the app database live on `ur0:`, so a full `ur0:` can break saving them, database rebuilds and Safe Mode backups.
+- **Save report.** Press **Triangle** on the Boot Diagnostics summary to save the whole scan to `ux0:data/vita_recovery/diag_report.txt`: model and firmware, every check in every section with its suggested fix, and your full tai `config.txt`. Attach it to a GitHub issue or a Discord post when you ask for help.
+- **Auto Safe Mode moved to Plugin Fix Mode** (right after Undo Safe Mode, so Safe Mode, its undo and its automatic version are together), and it is now its own screen. It explains what Auto Safe Mode does (when it kicks in, what it keeps on, the backup, how to undo) before you change it, shows whether it is ON or OFF, and warns when Boot Recovery is not installed (Auto Safe Mode cannot run without it). **X** turns it on or off. The row shows the state ("Auto Safe Mode: ON"). It is still on by default. Plugin Fix Mode's list now scrolls (8 options).
+- **Fix: YAMT not recognised.** A Vita running YAMT (`yamt_helper.skprx` / `yamt.suprx`) was reported as "No storage plugin on (Sony memory card mode)". Any switched-on `yamt*` plugin now counts as YAMT.
+- No boot plugin changes: just install the VPK.
+
 ## v1.2.4
 **Auto Safe Mode: the Vita gets itself out of a plugin boot loop.**
 

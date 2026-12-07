@@ -89,6 +89,7 @@ add_executable(${PROJECT_NAME}
     source/layout_core.c
     source/layout.c
     source/theme.c
+    source/autosafe.c
     source/psp_font.c
     source/rain.c
 )

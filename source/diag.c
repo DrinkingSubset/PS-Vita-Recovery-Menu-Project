@@ -41,6 +41,7 @@
 #include <psp2/ctrl.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
+#include <psp2/io/devctl.h>
 #include <psp2/io/dirent.h>
 #include <psp2/vshbridge.h>
 #include <stdio.h>
@@ -437,6 +438,80 @@ static void check_plugins(void) {
         fix("New plugin, new trouble? Turn the newest one off");
 }
 
+/* ── Free space (v1.2.5) ─────────────────────────────────────────────────
+ * sceIoDevctl 0x3001 = size and free space of a drive. */
+static int dev_space(const char *dev, long long *max, long long *freeb) {
+    SceIoDevInfo info;
+    memset(&info, 0, sizeof(info));
+    if (sceIoDevctl(dev, 0x3001, NULL, 0, &info, sizeof(info)) < 0) return -1;
+    if (info.max_size <= 0) return -1;
+    *max = info.max_size;
+    *freeb = info.free_size;
+    return 0;
+}
+
+/* "102.9 GB" / "1462 MB" / "800 KB" (no floating point). Under 10 GB in
+ * MB, so small drives like ur0: show real numbers, not "1.4 of 1.4 GB". */
+static void fmt_size(long long b, char *out, int len) {
+    long long mb = b / (1024 * 1024);
+    if (mb >= 10 * 1024) {
+        long long t = (b * 10) / (1024LL * 1024 * 1024);   /* tenths of a GB */
+        snprintf(out, len, "%lld.%lld GB", t / 10, t % 10);
+    } else if (mb >= 1) {
+        snprintf(out, len, "%lld MB", mb);
+    } else {
+        snprintf(out, len, "%lld KB", b / 1024);
+    }
+}
+
+#define UX0_LOW_MB   500    /* games / saves start failing                */
+#define UR0_LOW_MB   100    /* settings, tai config, app.db need room     */
+#define UR0_FULL_MB   20    /* database rebuild / config saves can fail   */
+
+/* v1.2.5: YAMT shows up under other names too: yamt_helper.skprx in
+ * *KERNEL, yamt.suprx (its settings) under *NPXS10015. Any switched-on
+ * yamt* plugin means YAMT is in use. (Before, a YAMT Vita was reported as
+ * "No storage plugin on".) */
+static int yamt_on(void) {
+    for (int i = 0; i < g_raw_n; i++)
+        if (strncasecmp(base_name(g_raw[i].path), "yamt", 4) == 0) return 1;
+    return 0;
+}
+
+static void check_space(void) {
+    long long max, fr;
+    char a[24], b[24];
+    if (dev_space("ux0:", &max, &fr) == 0) {
+        fmt_size(fr, a, sizeof(a)); fmt_size(max, b, sizeof(b));
+        if (fr / (1024 * 1024) < UX0_LOW_MB) {
+            emitf(SEV_WARN, "ux0: almost full: %s free of %s", a, b);
+            fix("Free up ux0: (old games, crash reports, videos)");
+        } else {
+            emitf(SEV_OK, "ux0: %s free of %s", a, b);
+        }
+    }
+    if (dev_space("ur0:", &max, &fr) == 0) {
+        long long fmb = fr / (1024 * 1024);
+        fmt_size(fr, a, sizeof(a)); fmt_size(max, b, sizeof(b));
+        if (fmb < UR0_FULL_MB) {
+            emitf(SEV_FAIL, "ur0: full: only %s free of %s", a, b);
+            emit(SEV_INFO, "Settings, plugin config and the app database need ur0:");
+            fix("ur0: is full: delete files from ur0: (File Manager)");
+        } else if (fmb < UR0_LOW_MB) {
+            emitf(SEV_WARN, "ur0: nearly full: %s free of %s", a, b);
+            fix("ur0: is nearly full: delete files from ur0:");
+        } else {
+            emitf(SEV_OK, "ur0: %s free of %s", a, b);
+        }
+    }
+    static const char *const OTHER[] = { "imc0:", "uma0:", "grw0:", "xmc0:" };
+    for (int i = 0; i < 4; i++)
+        if (dev_space(OTHER[i], &max, &fr) == 0) {
+            fmt_size(fr, a, sizeof(a)); fmt_size(max, b, sizeof(b));
+            emitf(SEV_INFO, "%s %s free of %s", OTHER[i], a, b);
+        }
+}
+
 static void check_storage(void) {
     begin(S_STORAGE);
 
@@ -466,7 +541,7 @@ static void check_storage(void) {
     char on[80] = "";
     int n_on = 0, has_smgr = 0;
     for (int i = 0; i < (int)(sizeof(SP) / sizeof(SP[0])); i++)
-        if (kernel_has(SP[i].file)) {
+        if (kernel_has(SP[i].file) || (i == 1 && yamt_on())) {
             n_on++;
             if (i == 0) has_smgr = 1;
             snprintf(on + strlen(on), sizeof(on) - strlen(on), "%s%s",
@@ -490,6 +565,8 @@ static void check_storage(void) {
             fix("Storage Manager > Install StorageMgr Plugin");
         }
     }
+
+    check_space();      /* v1.2.5 */
 }
 
 /* ── Crash Reports (v1.2.3) ──────────────────────────────────────────────
@@ -615,7 +692,7 @@ static void check_bootrec(void) {
 
     /* v1.2.4: Auto Safe Mode */
     if (path_exists("ur0:tai/autosafe_off"))
-        emit(SEV_INFO, "Auto Safe Mode is off (Settings)");
+        emit(SEV_INFO, "Auto Safe Mode is off (Plugin Fix Mode)");
     else if (listed)
         emit(SEV_OK, "Auto Safe Mode on: kicks in after 3 failed boots");
     {
@@ -715,7 +792,7 @@ static void sec_status(int s, char *out, int len, uint32_t *col) {
 
 static void draw_summary(int sel) {
     chrome("Boot Diagnostics",
-           "[X] Open  [Up/Down] Select  [Square] Re-scan  [O] Back");
+           "[X] Open [Sq] Re-scan [Tri] Save report [O] Back");
 
     int fails = total_fail(), warns = total_warn();
     int y = BODY_T + 2;
@@ -862,6 +939,79 @@ static void draw_detail(int sec, int scroll) {
     }
 }
 
+/* ══ Save report (v1.2.5) ═══════════════════════════════════════════════
+ * The whole scan as a text file to attach when asking for help (GitHub
+ * issue, Discord). Includes the tai config, so helpers see every line. */
+#define REPORT_DIR   "ux0:data/vita_recovery"
+#define REPORT_PATH  REPORT_DIR "/diag_report.txt"
+#define REPORT_MAX   (96 * 1024)
+
+static int rp_add(char *buf, int pos, const char *fmt, ...) {
+    if (pos >= REPORT_MAX - 1) return pos;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf + pos, REPORT_MAX - pos, fmt, ap);
+    va_end(ap);
+    if (n < 0) return pos;
+    pos += n;
+    return pos < REPORT_MAX - 1 ? pos : REPORT_MAX - 1;
+}
+
+/* 0 = saved, <0 = error code */
+static int save_report(void) {
+    char *r = malloc(REPORT_MAX);
+    if (!r) return -1;
+    int p = 0, fails = total_fail(), warns = total_warn();
+
+    p = rp_add(r, p, "PS Vita Recovery Menu v%s - Boot Diagnostics report\r\n", APP_VERSION);
+    p = rp_add(r, p, "%s | FW %s | %s\r\n", compat_model_name(),
+               g_compat.fw_display, g_compat.has_enso ? "Enso" : "no Enso");
+    p = rp_add(r, p, "Result: %d problem%s, %d warning%s\r\n",
+               fails, fails == 1 ? "" : "s", warns, warns == 1 ? "" : "s");
+    const char *cp = plugins_get_config_path();
+    p = rp_add(r, p, "tai config: %s\r\n", cp ? cp : "(none)");
+
+    for (int s = 0; s < S_COUNT; s++) {
+        char st[24]; uint32_t col;
+        sec_status(s, st, sizeof(st), &col);
+        p = rp_add(r, p, "\r\n== %s: %s ==\r\n", SEC_NAME[s], st);
+        for (int i = 0; i < g_res_n; i++)
+            if (g_res[i].sec == s)
+                p = rp_add(r, p, "%s %s\r\n", SEV_TAG[g_res[i].sev], g_res[i].msg);
+        for (int i = 0; i < g_fix_n; i++)
+            if (g_fix[i].sec == s)
+                p = rp_add(r, p, "  fix: %s\r\n", g_fix[i].msg);
+    }
+
+    /* The config itself, as it is on the card */
+    if (cp && cp[0] && cp[0] != '(') {
+        p = rp_add(r, p, "\r\n== %s ==\r\n", cp);
+        SceUID fd = sceIoOpen(cp, SCE_O_RDONLY, 0);
+        if (fd >= 0) {
+            int room = REPORT_MAX - 1 - p - 64;
+            int rd = room > 0 ? sceIoRead(fd, r + p, room) : 0;
+            sceIoClose(fd);
+            if (rd > 0) p += rd;
+            if (rd == room) p = rp_add(r, p, "\r\n(config cut off here)\r\n");
+        } else {
+            p = rp_add(r, p, "(could not open: 0x%08X)\r\n", (unsigned)fd);
+        }
+    }
+
+    sceIoMkdir("ux0:data", 0777);
+    sceIoMkdir(REPORT_DIR, 0777);
+    SceUID fd = sceIoOpen(REPORT_PATH, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    int ret = fd;
+    if (fd >= 0) {
+        int done = 0, w = 0;
+        while (done < p && (w = sceIoWrite(fd, r + done, p - done)) > 0) done += w;
+        sceIoClose(fd);
+        ret = (done == p) ? 0 : (w < 0 ? w : -2);
+    }
+    free(r);
+    return ret;
+}
+
 /* ══ Input / main loop ═════════════════════════════════════════════════ */
 
 static int pressed(SceCtrlData *now, SceCtrlData *old, unsigned int b) {
@@ -901,6 +1051,36 @@ void diag_run(void) {
             busy();
             diag_scan();
             scroll = 0;
+            drain(&old);
+            continue;
+        }
+
+        if (open < 0 && pressed(&now, &old, SCE_CTRL_TRIANGLE)) {
+            /* v1.2.5: save the report, then say where it went */
+            int r = save_report();
+            drain(&old);
+            while (1) {
+                chrome("Boot Diagnostics > Save report", "[Any button] Back");
+                if (r == 0) {
+                    display_text(MENU_X, BODY_T + 8, SEV_COL[SEV_OK], "Report saved to:");
+                    display_text(MENU_X, BODY_T + 8 + LINE_H, COLOR_TEXT, REPORT_PATH);
+                    display_text(MENU_X, BODY_T + 8 + LINE_H * 3, COLOR_DIM,
+                                 "Copy it with FTP or VitaShell and attach it");
+                    display_text(MENU_X, BODY_T + 8 + LINE_H * 4, COLOR_DIM,
+                                 "when you ask for help (GitHub issue, Discord).");
+                    display_text(MENU_X, BODY_T + 8 + LINE_H * 5, COLOR_DIM,
+                                 "It includes your tai config.txt.");
+                } else {
+                    char e[48];
+                    snprintf(e, sizeof(e), "Could not save the report: 0x%08X", (unsigned)r);
+                    display_text(MENU_X, BODY_T + 8, SEV_COL[SEV_FAIL], e);
+                    display_text(MENU_X, BODY_T + 8 + LINE_H, COLOR_DIM,
+                                 "Is ux0: (memory card / SD2Vita) mounted?");
+                }
+                display_end();
+                sceCtrlPeekBufferPositive(0, &now, 1);
+                if (now.buttons) break;
+            }
             drain(&old);
             continue;
         }

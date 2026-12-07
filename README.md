@@ -82,7 +82,7 @@ The creator and developer of PS Vita Recovery Menu (**DrinkingSubset**) is **not
 
 ---
 
-## PS Vita Recovery Menu v1.2.4
+## PS Vita Recovery Menu v1.2.5
 
 A custom recovery environment for the PS Vita (and PSTV) running HENkaku / h-encore / Ensō.
 Hold R at power-on to boot directly into the recovery menu (Ensō required for boot entry).
@@ -115,7 +115,7 @@ Toggle any plugin on/off per section; changes save immediately (like AutoPlugin2
 * Registry Hacks
 * Reset VSH (restart LiveArea)
 * Suspend / Shut Down / Reboot
-* Boot Diagnostics: a summary of seven checks (System, CFW, tai Config, Plugins, Storage, Crash Reports, Boot Recovery) with suggested fixes; finds missing or misplaced plugins, duplicate lines, conflicting storage plugins and repeated home screen crashes
+* Boot Diagnostics: a summary of seven checks (System, CFW, tai Config, Plugins, Storage, Crash Reports, Boot Recovery) with suggested fixes; finds missing or misplaced plugins, duplicate lines, conflicting storage plugins, repeated home screen crashes and nearly full storage. **Triangle saves a report** (`ux0:data/vita_recovery/diag_report.txt`, includes your tai config) to attach when asking for help
 * Boot Recovery: installer for the boot plugins (Install / Update / Uninstall)
 
 ### Settings
@@ -135,7 +135,7 @@ Firmware version, model, Ensō status, motherboard series, live clocks, battery 
 * Rebuild LiveArea Database (same flow as Sony Recovery, see below)
 
 ### Plugin Fix Mode
-Safe Mode, **Undo Safe Mode** (puts back your exact config from before Safe Mode), View & Toggle, Re-enable All (turns on every plugin), Reset to Minimal (old config kept as `config.txt.before_reset`), Backup / Restore config.
+Safe Mode, **Undo Safe Mode** (puts back your exact config from before Safe Mode), **Auto Safe Mode** (explains it, ON / OFF), View & Toggle, Re-enable All (turns on every plugin), Reset to Minimal (old config kept as `config.txt.before_reset`), Backup / Restore config.
 
 ### Sony Recovery
 * Restart System
@@ -185,7 +185,7 @@ Jailbreak required: HENkaku / h-encore / h-encore2 on firmware 3.60–3.74. Boot
 5. Reboot holding R to enter the recovery menu.
 
 ### When a plugin stops the Vita from booting
-- **Auto Safe Mode (v1.2.4, on by default).** If 3 boots in a row never reach the home screen (crash, freeze, reboot loop), the boot plugin turns off every plugin except HENkaku, the storage plugins (storagemgr, gamesd, yamt, usbmc) and its own two, and the Vita starts normally on that boot. Your config is kept as `config.txt.before_safemode`; **Plugin Fix Mode → Undo Safe Mode** puts it back. Turn it off in **Settings → Auto Safe Mode**.
+- **Auto Safe Mode (v1.2.4, on by default).** If 3 boots in a row never reach the home screen (crash, freeze, reboot loop), the boot plugin turns off every plugin except HENkaku, the storage plugins (storagemgr, gamesd, yamt, usbmc) and its own two, and the Vita starts normally on that boot. Your config is kept as `config.txt.before_safemode`; **Plugin Fix Mode → Undo Safe Mode** puts it back. **Plugin Fix Mode → Auto Safe Mode** explains it and turns it on or off.
 - **Hold L right at power-on** (taiHEN's own feature): taiHEN skips *all* plugins for that one boot, including this app's boot plugins, so hold R does nothing then. Open the Recovery Menu from its bubble and turn the bad plugin off in Plugins or Plugin Fix Mode. Nothing is changed for the next boot.
 
 ---
@@ -300,7 +300,7 @@ All testing so far used SD2Vita. Sony memory cards are not tested yet; reports w
 
 ## Future Plans
 
-- Boot Diagnostics: free space check, saved report file, and "Find the Bad Plugin"
+- Boot Diagnostics: "Find the Bad Plugin"
 - Danger confirmations with a countdown
 - Home Screen Layout: put new apps into a folder when all 10 pages are full (a restore is refused today), and an "Undo last restore" option
 - PS TV boot trigger support
